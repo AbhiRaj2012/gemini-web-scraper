@@ -5,57 +5,66 @@
 ![Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B2?logo=google&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EBA5F?logo=playwright&logoColor=white)
 
-An intelligent, API-powered web scraping agent built with Python, Streamlit, and ScrapeGraphAI. It leverages **Google's Gemini 2.5 Flash** to autonomously navigate websites, dynamically generate data schemas based on user intent, and extract structured leads (names, emails, prices, etc.) into ready-to-use CSV files.
+Give it a URL and describe the data you want. Gemini chooses the columns, picks the pages worth opening on that site, and returns a table you can download as CSV or Excel.
 
 ## ✨ Features
-* **🧠 Dynamic Schema Architecture:** Tell the AI what you want (e.g., "Extract faculty names and emails"), and it automatically builds the underlying Pydantic models.
-* **⚡ Gemini 2.5 Flash Integration:** Utilizes a massive 1M token context window to parse complex, messy HTML without crashing.
-* **🛡️ Robust Error Handling:** Built-in timeouts, Playwright integration, and Windows asyncio fixes for bulletproof execution.
-* **📊 One-Click Export:** Instantly download scraped data as clean, formatted CSV files.
+* **Columns from your request:** "Extract job titles, salaries and cities" gives exactly those columns. You can also type the columns yourself.
+* **Multi-page:** follows "next" links and relevant pages on the same site, up to the limit you set.
+* **JavaScript sites:** pages load in headless Chromium and are scrolled to trigger lazy loading.
+* **Checked contacts:** emails, phone numbers and links that do not appear on the page are removed.
+* **Long lists:** large pages are split, and answers that are too long are retried in smaller parts.
+* **Model fallback:** if a model is retired, overloaded or out of quota, the next one is used and the app tells you.
 
 ## 🚀 Quick Start
 
-### 1. Prerequisites
-Ensure you have Python 3.10+ installed. You will also need a free [Google Gemini API Key](https://aistudio.google.com/).
+You need Python 3.10+ and a free [Google Gemini API key](https://aistudio.google.com/apikey).
 
-### 2. Installation
-Clone the repository and set up your virtual environment:
 ```bash
-git clone [https://github.com/YOUR-USERNAME/gemini-web-scraper.git](https://github.com/YOUR-USERNAME/gemini-web-scraper.git)
+git clone https://github.com/AbhiRaj2012/gemini-web-scraper.git
 cd gemini-web-scraper
 python -m venv venv
 
-# Activate on Windows:
+# Windows:
 venv\Scripts\activate
-# Activate on Mac/Linux:
+# Mac/Linux:
 source venv/bin/activate
-```
 
-Install the required dependencies:
-```bash
-pip install streamlit pandas python-dotenv scrapegraphai langchain-google-genai pydantic
-playwright install
-```
-### 3. Configuration
-Create a .env file in the root directory and add your Google API key:
-```bash
-GOOGLE_API_KEY=your_api_key_here
-ONLINE_MODEL=gemini-2.5-flash
-```
-
-### 4. Run the Agent
-Launch the Streamlit interface:
-```bash
+pip install -r requirements.txt
+playwright install chromium
 streamlit run main.py
 ```
+
+Paste the key in the sidebar and click **Save Settings**, or copy `.env.example` to `.env` and fill it in.
+
 ## 🛠️ Usage
-* Paste the target URL into the app.
+1. Enter the URL and what to extract.
+2. Under **Options**, set the maximum pages and, if you like, the exact columns.
+3. Click **Run Extraction**, then download the CSV or Excel file.
 
-* Enter your Instruction (e.g., "Extract all product names and their prices").
+A run normally makes one Gemini request to plan and one for about every 60,000 characters of page text.
 
-* Click Run Extraction.
+## 📁 Structure
+```
+main.py              Streamlit page
+ui/                  sidebar, results table, CSV/Excel export
+scraper/
+  settings.py        API key and model
+  fetcher.py         Chromium loading, HTTP fallback, robots.txt
+  cleaner.py         HTML to compact text and links
+  planner.py         columns and pages to open
+  extractor.py       batching, extraction, checks, duplicates
+  llm.py             Gemini calls, retries, model fallback
+  pipeline.py        the full run
+tests/               pytest suite with a local site and a fake Gemini API
+```
 
-* Download the resulting CSV file.
+## 🧪 Tests
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
-## ⚠️ Disclaimer
-This tool is for educational and authorized data extraction purposes only. Always respect a website's robots.txt file and Terms of Service when scraping.
+## ⚠️ Limits and disclaimer
+Pages behind a login, and sites that refuse automated visits, are reported rather than bypassed. PDF files are not read. Page text is sent to the Gemini API for processing.
+
+This tool is for educational and authorized data extraction only. Always respect a website's robots.txt file and Terms of Service.
